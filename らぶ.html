@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>らぶタイプ診断</title>
+<style>
+body{
+margin:0;
+font-family:sans-serif;
+background:linear-gradient(180deg,#ffe6f0,#fff);
+display:flex;
+justify-content:center;
+padding:20px;
+}
+
+.container{
+width:100%;
+max-width:420px;
+}
+
+.card{
+background:#fff;
+border-radius:16px;
+padding:24px;
+box-shadow:0 6px 18px rgba(0,0,0,0.1);
+}
+
+h1{
+text-align:center;
+margin-top:0;
+color:#ff4d88;
+}
+
+.subtitle{
+text-align:center;
+margin-bottom:20px;
+color:#666;
+}
+
+input{
+width:100%;
+padding:14px;
+font-size:16px;
+border-radius:10px;
+border:1px solid #ddd;
+margin-bottom:10px;
+box-sizing:border-box;
+}
+
+button{
+width:100%;
+padding:14px;
+margin-top:10px;
+font-size:16px;
+border:none;
+border-radius:10px;
+background:#ff6fa8;
+color:#fff;
+}
+
+button:active{
+transform:scale(0.98);
+}
+
+.hidden{
+display:none;
+}
+
+.error{
+color:#ff4d4d;
+font-size:14px;
+margin-top:5px;
+}
+
+.progress{
+height:10px;
+background:#eee;
+border-radius:10px;
+margin-bottom:15px;
+overflow:hidden;
+}
+
+.progress-bar{
+height:100%;
+width:0%;
+background:#ff6fa8;
+}
+
+.question-count{
+font-size:14px;
+color:#666;
+margin-bottom:8px;
+}
+
+.answer{
+background:#fff;
+border:1px solid #ffd0e0;
+color:#333;
+}
+
+.result-type{
+font-size:22px;
+color:#ff4d88;
+margin:10px 0;
+}
+
+.features{
+padding-left:18px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="startScreen" class="card">
+<h1>らぶタイプ診断</h1>
+<div class="subtitle">10の質問であなたの恋愛タイプをチェック</div>
+<input id="nicknameInput" placeholder="ニックネームを入力">
+<div id="errorMsg" class="error hidden">ニックネームを入力してください</div>
+<button id="startBtn">診断スタート</button>
+</div>
+
+<div id="questionScreen" class="card hidden">
+<div class="question-count" id="questionCount"></div>
+<div class="progress">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+<div id="questionText"></div>
+<div id="answers"></div>
+</div>
+
+<div id="resultScreen" class="card hidden">
+<h1>診断結果</h1>
+<div id="resultName"></div>
+<div class="result-type" id="resultType"></div>
+<div id="resultCatch"></div>
+<p id="resultDesc"></p>
+<ul class="features" id="resultFeatures"></ul>
+<button id="restartBtn">もう一回診断する</button>
+</div>
+
+</div>
+
+<script>
+
+var nickname="";
+var currentQuestion=0;
+
+var scores={
+dog:0,
+princess:0,
+cat:0,
+healer:0
+};
+
+var priority=["dog","princess","cat","healer"];
+
+var questions=[
+{
+text:"恋人からの連絡頻度は？",
+answers:[
+{t:"たくさんほしい",type:"dog"},
+{t:"ロマンチックな連絡がいい",type:"princess"},
+{t:"必要なときだけでいい",type:"cat"},
+{t:"お互い無理しない程度",type:"healer"}
+]
+},
+{
+text:"恋人が落ち込んでいたら？",
+answers:[
+{t:"ずっとそばにいる",type:"dog"},
+{t:"励ましの言葉をたくさん",type:"princess"},
+{t:"そっとしておく",type:"cat"},
+{t:"優しく話を聞く",type:"healer"}
+]
+},
+{
+text:"理想のデートは？",
+answers:[
+{t:"ずっと一緒に過ごす",type:"dog"},
+{t:"特別なロマンチックデート",type:"princess"},
+{t:"気ままなお出かけ",type:"cat"},
+{t:"ゆったりカフェ",type:"healer"}
+]
+},
+{
+text:"恋人が他の人と仲良くしていたら？",
+answers:[
+{t:"少し嫉妬する",type:"dog"},
+{t:"不安になる",type:"princess"},
+{t:"気にしない",type:"cat"},
+{t:"信頼する",type:"healer"}
+]
+},
+{
+text:"ケンカしたら？",
+answers:[
+{t:"すぐ仲直りしたい",type:"dog"},
+{t:"ドラマみたいに仲直り",type:"princess"},
+{t:"少し距離を置く",type:"cat"},
+{t:"落ち着いて話す",type:"healer"}
+]
+},
+{
+text:"恋愛で大事なのは？",
+answers:[
+{t:"一途さ",type:"dog"},
+{t:"ときめき",type:"princess"},
+{t:"自由",type:"cat"},
+{t:"安心感",type:"healer"}
+]
+},
+{
+text:"甘えるのは？",
+answers:[
+{t:"よく甘える",type:"dog"},
+{t:"特別なときに",type:"princess"},
+{t:"あまりしない",type:"cat"},
+{t:"自然に甘える",type:"healer"}
+]
+},
+{
+text:"恋人への態度は？",
+answers:[
+{t:"まっすぐ愛情表現",type:"dog"},
+{t:"ロマンチックに",type:"princess"},
+{t:"ツンデレ気味",type:"cat"},
+{t:"包み込むように",type:"healer"}
+]
+},
+{
+text:"理想の関係は？",
+answers:[
+{t:"いつも一緒",type:"dog"},
+{t:"映画みたいな恋",type:"princess"},
+{t:"お互い自由",type:"cat"},
+{t:"支え合う",type:"healer"}
+]
+},
+{
+text:"好きになったら？",
+answers:[
+{t:"一直線",type:"dog"},
+{t:"ときめきを楽しむ",type:"princess"},
+{t:"少し様子を見る",type:"cat"},
+{t:"ゆっくり深まる",type:"healer"}
+]
+}
+];
+
+var results={
+dog:{
+name:"わんこ一途タイプ",
+catch:"好きになったら一直線",
+desc:"あなたは好きな人にまっすぐな愛情を向けるタイプ。",
+features:["一途で誠実","愛情表現が豊か","恋人優先"]
+},
+princess:{
+name:"ときめきプリンセスタイプ",
+catch:"恋はときめきが命",
+desc:"ロマンチックな恋愛を楽しむタイプ。",
+features:["ドラマチックな恋","ときめきを重視","特別感が好き"]
+},
+cat:{
+name:"つんでれ猫タイプ",
+catch:"自由気ままな恋",
+desc:"マイペースで恋を楽しむタイプ。",
+features:["距離感を大切に","ツンデレ気質","自立している"]
+},
+healer:{
+name:"包み込みヒーラータイプ",
+catch:"安心できる愛",
+desc:"優しく包み込む癒し系の恋愛タイプ。",
+features:["聞き上手","落ち着いた恋","安心感を与える"]
+}
+};
+
+function showQuestion(){
+var q=questions[currentQuestion];
+document.getElementById("questionText").textContent=q.text;
+document.getElementById("questionCount").textContent="質問 "+(currentQuestion+1)+" / 10";
+document.getElementById("progressBar").style.width=((currentQuestion+1)/10*100)+"%";
+
+var answersDiv=document.getElementById("answers");
+answersDiv.innerHTML="";
+
+for(var i=0;i<q.answers.length;i++){
+var btn=document.createElement("button");
+btn.className="answer";
+btn.textContent=q.answers[i].t;
+btn.onclick=(function(type){
+return function(){
+scores[type]++;
+nextQuestion();
+}
+})(q.answers[i].type);
+answersDiv.appendChild(btn);
+}
+}
+
+function nextQuestion(){
+currentQuestion++;
+if(currentQuestion<questions.length){
+showQuestion();
+}else{
+showResult();
+}
+}
+
+function showResult(){
+document.getElementById("questionScreen").classList.add("hidden");
+document.getElementById("resultScreen").classList.remove("hidden");
+
+var best=null;
+var bestScore=-1;
+
+for(var i=0;i<priority.length;i++){
+var t=priority[i];
+if(scores[t]>bestScore){
+bestScore=scores[t];
+best=t;
+}
+}
+
+var r=results[best];
+
+document.getElementById("resultName").textContent=nickname+" のタイプ";
+document.getElementById("resultType").textContent=r.name;
+document.getElementById("resultCatch").textContent=r.catch;
+document.getElementById("resultDesc").textContent=r.desc;
+
+var ul=document.getElementById("resultFeatures");
+ul.innerHTML="";
+for(var i=0;i<r.features.length;i++){
+var li=document.createElement("li");
+li.textContent=r.features[i];
+ul.appendChild(li);
+}
+}
+
+function resetApp(){
+currentQuestion=0;
+scores={dog:0,princess:0,cat:0,healer:0};
+
+document.getElementById("resultScreen").classList.add("hidden");
+document.getElementById("startScreen").classList.remove("hidden");
+
+document.getElementById("nicknameInput").value="";
+}
+
+document.getElementById("startBtn").onclick=function(){
+var name=document.getElementById("nicknameInput").value.trim();
+
+if(name===""){
+document.getElementById("errorMsg").classList.remove("hidden");
+return;
+}
+
+nickname=name;
+document.getElementById("errorMsg").classList.add("hidden");
+
+document.getElementById("startScreen").classList.add("hidden");
+document.getElementById("questionScreen").classList.remove("hidden");
+
+showQuestion();
+};
+
+document.getElementById("restartBtn").onclick=function(){
+resetApp();
+};
+
+</script>
+
+</body>
+</html>
